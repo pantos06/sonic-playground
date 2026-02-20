@@ -1,0 +1,80 @@
+{
+    "DeviceClaimsService": {
+        "ServiceID": "%device_claims_service",
+        "IpAddress": "127.0.0.1",
+        "ApiPort": "9863",
+        "ClientApiVersion": "2019-08-23",
+        "MaxHttpListenerThreads": "4",
+        "ClaimsStoreLocation": "/data/dcs",
+        "ClaimsFileName": "current_claims_context.json",
+        "EssentialClaimsLocation": "/data/dcs/essential-claims.json"
+    },
+    "ClaimsRefreshManagement": {
+        "ClaimsRefreshIntervalMillis": "86400000",
+        "LastClaimsRefreshTimeFilepath": "/data/dcs/last_claims_refresh.txt"
+    },
+    "ClaimsExpirationManagement": {
+        "MaxSecondsUntilExpiryTime": "86400"
+    },
+    "CloudConnectorService": {
+        "IpAddress": "127.0.0.1",
+        "ApiPort": "50050",
+        "ClientApiVersion": "2019-08-23",
+        "MaxHttpListenerThreads": "4",
+        "ClaimsRefreshBlockingMillis": "60000",
+        "ClaimsRequestRetryMillis": "75000"
+    },
+    "VehicleConnectorSDK": {
+        "MaxTopicHandlerThreads": "2",
+        "Config": {
+            "hostname": "localhost",
+            "port": "1884",
+            "enableLogging": "true",
+            "topicCheck": "true",
+            "AuthDisabled": "true"
+        }
+    },
+    "VehicleConnectorTopics": {
+        "ClaimsListSet": "vcsystem/v1/claims/claimList/set",
+        "DeviceResourceTopicList": "cso/v1/vehicle/connectivity/privacy/topicListByResource",
+        "PrivacyModes": "cso/v1/vehicle/connectivity/privacy/modes",
+        "PrivacySetup": "cso/v1/vehicle/connectivity/privacy/setupShape3",
+        "PrivacySetupSet": "cso/v1/vehicle/connectivity/privacy/setupShape3/set",
+        "LocalServiceStates": "cso/v1/vehicle/connectivity/privacy/localServiceStates",
+        "LocalServiceStatesSet": "cso/v1/vehicle/connectivity/privacy/localServiceStates/set",
+        "CsoVehicleDeviceClaimsTypeUrl": "proto://cso.v0_0_2.VehicleDeviceClaims",
+        "UserList": "cso/v1/vehicle/users/userlist",
+        "SsoID": "cso/v1/vehicle/users/currentuser/ssoid",
+        "FactoryReset": "cso/v1/vehicle/factoryreset",
+        "FullClaims": "vcsystem/edge/diagnostic/claims"
+    },
+    "PrivacyManagement": {
+        "PrivacySetupStoreLocation": "/data/dcs",
+        "PrivacySetupFileName": "privacy_setup_shape_3.data",
+        "PrivacyModesStoreLocation": "/data/dcs",
+        "PrivacyModesFileName": "privacy_modes.data",
+        "ServiceListStoreLocation": "/data/dcs",
+        "ServiceListFileName": "service_list.data"
+    },
+    "DeviceResourceTopicListManagement": {
+        "DeviceResourceTopicListStoreLocation": "/data/dcs",
+        "DeviceResourceTopicListFileName": "device_resource_topics.data",
+        "LocationResourceID": "location"
+    },
+    "HealthConnectorService": {
+        "IpAddress": "[::1]",
+        "ApiPort": "8005",
+        "RegistrationRetryTimeMillis": "25000",
+        "ClientName": "ioth_dcs"
+    },
+    "UserManagement": {
+        "UserClaimsStoreLocation": "/data/dcs",
+        "UserClaimsFileNameSuffix": "_claims_context.json",
+        "UserContractListStoreLocation": "/data/dcs",
+        "UserContractListFileName": "user_map.json"
+    },
+    "TokenManagerService": {
+        "IpAddress": "127.0.0.1",
+        "ApiPort": "7373"
+    }
+}

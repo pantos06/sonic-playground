@@ -1,0 +1,70 @@
+# Dockerfile for Edge Service Management (Alpine Linux)
+# Smaller image size (~70MB vs ~200MB) using Alpine Linux
+FROM docker.io/library/node:20-alpine AS builder
+
+# Install build dependencies for native modules (better-sqlite3)
+RUN apk add --no-cache \
+    python3 \
+    make \
+    g++ \
+    libc-dev
+
+# Create app directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies (including dev dependencies for TypeScript build)
+RUN npm ci
+
+# Copy source code
+COPY . .
+
+# Build TypeScript
+RUN npm run build
+
+# Production stage
+FROM docker.io/library/node:20-alpine
+
+# Install runtime dependencies
+# - openssh-client: for SSH connections to iotedge
+# - sqlite: runtime library for better-sqlite3 (if needed)
+RUN apk add --no-cache \
+    openssh-client \
+    && rm -rf /var/cache/apk/*
+
+# Create app directory
+WORKDIR /app
+
+# Copy package files
+COPY package*.json ./
+
+# Install only production dependencies (no build tools needed here)
+RUN npm ci --only=production && \
+    npm cache clean --force
+
+# Copy built application from builder stage
+COPY --from=builder /app/dist ./dist
+
+# Create directory for database (will be mounted as volume)
+RUN mkdir -p /var/lib/service-mgmt
+
+# Create non-root user for security
+# Alpine uses 'adduser' instead of 'useradd'
+RUN addgroup -g 1000 service-mgmt && \
+    adduser -D -u 1000 -G service-mgmt service-mgmt && \
+    chown -R service-mgmt:service-mgmt /app /var/lib/service-mgmt
+
+# Switch to non-root user
+USER service-mgmt
+
+# Expose port
+EXPOSE 3000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD node -e "require('http').get('http://localhost:3000/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })"
+
+# Start application
+CMD ["node", "dist/index.js"]

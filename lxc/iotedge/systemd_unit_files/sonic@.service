@@ -1,0 +1,42 @@
+# /etc/systemd/system/my-binary.service
+[Unit]
+Description=IoT Edge Service - %i
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/system/iotedge/bin
+
+# Load per-instance variables
+EnvironmentFile=/system/iotedge/etc/env/%i.env
+
+# Run as a non-root user if possible:
+User=vendor_iot
+Group=vendor_iot
+
+# Reliability
+#Restart=on-failure
+RestartSec=2s
+
+# Logging (goes to journalctl)
+StandardOutput=journal
+StandardError=journal
+
+# Hardening (safe defaults; remove anything that breaks your app)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=${RW_PATH}
+# If you need only the file to be readable, you can instead:
+# ProtectSystem=strict
+# ProtectHome=true
+# ReadOnlyPaths=/path/to/file.json
+
+# Resource limits (optional)
+# LimitNOFILE=65535
+ExecStart=/bin/sh -c '${BINARY} ${ARGS}'
+
+[Install]
+WantedBy=multi-user.target

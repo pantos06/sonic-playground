@@ -1,0 +1,43 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: ./threejs-model-viewer/Dockerfile
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    depends_on:
+      service-management:
+        condition: service_healthy
+    networks:
+      - ecran-network
+
+  service-management:
+    build:
+      context: ./service-management
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"  # API port
+      - "4401:4401"  # WebSocket port
+    restart: unless-stopped
+    environment:
+      - API_PORT=3000
+      - WS_PORT=4401
+      - NODE_ENV=production
+      - SERVICES_CONFIG_PATH=/app/dist/services.json
+      - LOGS_DIR=/app/logs
+    networks:
+      - ecran-network
+    volumes:
+      - ./service-management/dist:/app/dist:ro
+      - ./service-management/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/api-docs', (r) => {process.exit(r.statusCode === 200 ? 0 : 1)})"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 40s
+
+networks:
+  ecran-network:
+    driver: bridge

@@ -1,0 +1,77 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: ./threejs-model-viewer/Dockerfile
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+    depends_on:
+      service-management:
+        condition: service_healthy
+    networks:
+      - ecran-network
+
+  service-management:
+    build:
+      context: ./service-management
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"  # API port
+      - "4401:4401"  # WebSocket port
+    restart: unless-stopped
+    environment:
+      - API_PORT=3000
+      - WS_PORT=4401
+      - NODE_ENV=production
+      - SERVICES_CONFIG_PATH=/app/dist/services.json
+      - LOGS_DIR=/app/logs
+    networks:
+      - ecran-network
+    volumes:
+      - ./service-management/dist:/app/dist:ro
+      - ./service-management/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  edge-service-management:
+    build:
+      context: ./edge-service-management
+      dockerfile: Dockerfile.alpine
+    container_name: edge-service-management
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - SERVICE_MGMT_IOTEDGE_HOST=${SERVICE_MGMT_IOTEDGE_HOST:-iotedge.local}
+      - SERVICE_MGMT_IOTEDGE_USER=${SERVICE_MGMT_IOTEDGE_USER:-vendor_iot}
+      - SERVICE_MGMT_IOTEDGE_SSH_KEY_PATH=/app/ssh/id_ed25519
+      - SERVICE_MGMT_SERVICES_WHITELIST=${SERVICE_MGMT_SERVICES_WHITELIST}
+      - SERVICE_MGMT_DB_PATH=/var/lib/service-mgmt/logs.db
+      - SERVICE_MGMT_DB_RETENTION_DAYS=${SERVICE_MGMT_DB_RETENTION_DAYS:-30}
+      - SERVICE_MGMT_PORT=3000
+      - SERVICE_MGMT_PODMAN_HTTP_HOST=${SERVICE_MGMT_PODMAN_HTTP_HOST:-}
+      - SERVICE_MGMT_PODMAN_UNIX_SOCKET=${SERVICE_MGMT_PODMAN_UNIX_SOCKET:-/run/podman/podman.sock}
+    volumes:
+      - edge-service-mgmt-db:/var/lib/service-mgmt
+      - ./edge-service-management/ssh:/app/ssh:ro
+    networks:
+      - ecran-network
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (r) => { process.exit(r.statusCode === 200 ? 0 : 1) })"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  edge-service-mgmt-db:
+    driver: local
+
+networks:
+  ecran-network:
+    driver: bridge
